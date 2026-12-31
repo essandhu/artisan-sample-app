@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AddBookForm } from "./AddBookForm.tsx";
 import { BookItem } from "./BookItem.tsx";
 import {
@@ -12,13 +12,22 @@ import {
 } from "./books.ts";
 import { toDay } from "./dates.ts";
 import { FilterBar } from "./FilterBar.tsx";
-import { loadBooks, saveBooks } from "./storage.ts";
+import { loadBooks, onSavedElsewhere, saveBooks } from "./storage.ts";
 
 export function App() {
   const [books, setBooks] = useState(loadBooks);
   const [filter, setFilter] = useState<Filter>("all");
   const [saved, setSaved] = useState(true);
   const visible = visibleBooks(books, filter);
+
+  // Every save writes the whole list, so an old copy here would erase another tab's changes.
+  useEffect(
+    () =>
+      onSavedElsewhere(() => {
+        setBooks(loadBooks());
+      }),
+    [],
+  );
 
   function update(next: Book[]) {
     setBooks(next);

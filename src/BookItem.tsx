@@ -9,11 +9,14 @@ interface Props {
 }
 
 export function BookItem({ book, onPagesRead, onRemove }: Props) {
-  const [pagesRead, setPagesRead] = useState(String(book.pagesRead));
+  // What the reader has typed but not saved, or null.
+  const [draft, setDraft] = useState<string | null>(null);
+  const pagesRead = draft ?? String(book.pagesRead);
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
     onPagesRead(Number(pagesRead));
+    setDraft(null);
   }
 
   return (
@@ -34,7 +37,7 @@ export function BookItem({ book, onPagesRead, onRemove }: Props) {
             max={book.pages}
             value={pagesRead}
             onChange={(event) => {
-              setPagesRead(event.target.value);
+              setDraft(event.target.value);
             }}
           />
         </label>

@@ -1,7 +1,9 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "../src/App.tsx";
+import type { Book } from "../src/books.ts";
+import { loadBooks, saveBooks } from "../src/storage.ts";
 
 let user: UserEvent;
 
@@ -104,6 +106,37 @@ it("keeps the list after a reload", async () => {
   render(<App />);
   expect(shownBooks()).toEqual(["Emma"]);
   expect(summary()).toBe("1 book, 0 finished, 100 pages read");
+});
+
+/** What the browser does here when another tab saves a list. */
+function saveInAnotherTab(books: Book[]) {
+  saveBooks(books);
+  act(() => {
+    window.dispatchEvent(new StorageEvent("storage", { key: "reading-list" }));
+  });
+}
+
+const dune: Book = {
+  id: 1,
+  title: "Dune",
+  author: "Frank Herbert",
+  pages: 612,
+  pagesRead: 0,
+  finishedOn: null,
+};
+
+it("keeps books added in another tab", async () => {
+  saveInAnotherTab([dune]);
+  expect(shownBooks()).toEqual(["Dune"]);
+
+  await add("Emma", "Jane Austen", "474");
+  expect(loadBooks().map((book) => book.title)).toEqual(["Dune", "Emma"]);
+});
+
+it("shows pages read in another tab, ready to update", () => {
+  saveInAnotherTab([dune]);
+  saveInAnotherTab([{ ...dune, pagesRead: 20 }]);
+  expect(screen.getByLabelText<HTMLInputElement>("Pages read").value).toBe("20");
 });
 
 it("says when a change was not saved", async () => {

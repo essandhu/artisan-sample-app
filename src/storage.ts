@@ -22,6 +22,18 @@ export function saveBooks(books: Book[]): boolean {
   }
 }
 
+/** Calls back when another tab saves the list. Returns a function that stops listening. */
+export function onSavedElsewhere(callback: () => void): () => void {
+  function listen(event: StorageEvent) {
+    // The key is null when the other tab cleared all storage.
+    if (event.key === key || event.key === null) callback();
+  }
+  window.addEventListener("storage", listen);
+  return () => {
+    window.removeEventListener("storage", listen);
+  };
+}
+
 function isBook(value: unknown): value is Book {
   if (typeof value !== "object" || value === null) return false;
   const book = value as Record<keyof Book, unknown>;
