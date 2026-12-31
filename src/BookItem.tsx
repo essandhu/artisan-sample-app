@@ -1,0 +1,54 @@
+import { useState, type SubmitEvent } from "react";
+import { statusOf, type Book } from "./books.ts";
+import { formatDay } from "./dates.ts";
+
+interface Props {
+  book: Book;
+  onPagesRead: (pagesRead: number) => void;
+  onRemove: () => void;
+}
+
+export function BookItem({ book, onPagesRead, onRemove }: Props) {
+  const [pagesRead, setPagesRead] = useState(String(book.pagesRead));
+
+  function submit(event: SubmitEvent) {
+    event.preventDefault();
+    onPagesRead(Number(pagesRead));
+  }
+
+  return (
+    <li className="book" aria-label={book.title}>
+      <div>
+        <h2>{book.title}</h2>
+        <p>{book.author}</p>
+      </div>
+      <p className="book-status">{describe(book)}</p>
+      <progress aria-label={`Progress in ${book.title}`} value={book.pagesRead} max={book.pages} />
+      <form onSubmit={submit}>
+        <label>
+          Pages read
+          <input
+            required
+            type="number"
+            min={0}
+            max={book.pages}
+            value={pagesRead}
+            onChange={(event) => {
+              setPagesRead(event.target.value);
+            }}
+          />
+        </label>
+        <span>of {book.pages}</span>
+        <button type="submit">Update</button>
+        <button type="button" aria-label={`Remove ${book.title}`} onClick={onRemove}>
+          Remove
+        </button>
+      </form>
+    </li>
+  );
+}
+
+function describe(book: Book): string {
+  if (book.finishedOn !== null) return `Finished ${formatDay(book.finishedOn)}`;
+  return statusOf(book) === "reading" ? "Reading" : "To read";
+}
