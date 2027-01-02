@@ -16,11 +16,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function add(title: string, author: string, pages: string) {
+async function add(title: string, author: string, pages: string, tags = "") {
   const form = within(screen.getByRole("form", { name: "Add a book" }));
   await user.type(form.getByLabelText("Title"), title);
   await user.type(form.getByLabelText("Author"), author);
   await user.type(form.getByLabelText("Pages"), pages);
+  if (tags !== "") await user.type(form.getByLabelText(/^Tags \(/), tags);
   await user.click(form.getByRole("button", { name: "Add book" }));
 }
 
@@ -92,6 +93,59 @@ it("filters by status", async () => {
   expect(screen.getByText("No books here.")).toBeDefined();
 });
 
+function tagsOf(title: string) {
+  const list = screen.getByRole("list", { name: `Tags of ${title}` });
+  return within(list)
+    .getAllByRole("listitem")
+    .map((item) => item.textContent);
+}
+
+function tagFilter() {
+  return within(screen.getByRole("group", { name: "Tag" }));
+}
+
+it("shows the tags a book was added with and clears the field", async () => {
+  await add("Emma", "Jane Austen", "474", " classic, , book  club,Classic ");
+  expect(tagsOf("Emma")).toEqual(["classic", "book club"]);
+  expect(screen.getByLabelText<HTMLInputElement>(/^Tags \(/).value).toBe("");
+});
+
+it("offers no tag filter until a book has a tag", async () => {
+  await add("Emma", "Jane Austen", "474");
+  expect(screen.queryByRole("group", { name: "Tag" })).toBeNull();
+  expect(screen.queryByRole("list", { name: "Tags of Emma" })).toBeNull();
+});
+
+it("filters by tag together with status, using the keyboard", async () => {
+  await add("Emma", "Jane Austen", "474", "classic");
+  await add("Dune", "Frank Herbert", "612", "Classic, space");
+  await add("Ulysses", "James Joyce", "730");
+  await setPagesRead("Dune", "20");
+
+  tagFilter().getByRole("button", { name: "classic" }).focus();
+  await user.keyboard("{Enter}");
+  expect(shownBooks()).toEqual(["Emma", "Dune"]);
+  expect(tagFilter().getByRole("button", { name: "classic", pressed: true })).toBeDefined();
+
+  await user.click(screen.getByRole("button", { name: "Reading" }));
+  expect(shownBooks()).toEqual(["Dune"]);
+
+  await user.click(screen.getByRole("button", { name: "All" }));
+  await user.click(tagFilter().getByRole("button", { name: "All tags" }));
+  expect(shownBooks()).toEqual(["Emma", "Dune", "Ulysses"]);
+});
+
+it("stops filtering by a tag when its last book is removed", async () => {
+  await add("Emma", "Jane Austen", "474", "classic");
+  await add("Ulysses", "James Joyce", "730");
+  await user.click(tagFilter().getByRole("button", { name: "classic" }));
+  await user.click(screen.getByRole("button", { name: "Remove Emma" }));
+  expect(shownBooks()).toEqual(["Ulysses"]);
+
+  await add("Dune", "Frank Herbert", "612", "classic");
+  expect(shownBooks()).toEqual(["Ulysses", "Dune"]);
+});
+
 it("removes a book", async () => {
   await add("Emma", "Jane Austen", "474");
   await add("Dune", "Frank Herbert", "612");
@@ -123,6 +177,7 @@ const dune: Book = {
   pages: 612,
   pagesRead: 0,
   finishedOn: null,
+  tags: [],
 };
 
 it("keeps books added in another tab", async () => {

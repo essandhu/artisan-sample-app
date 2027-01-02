@@ -26,6 +26,13 @@ export function BookItem({ book, onPagesRead, onRemove }: Props) {
         <p>{book.author}</p>
       </div>
       <p className="book-status">{describe(book)}</p>
+      {book.tags.length > 0 && (
+        <ul className="tags" aria-label={`Tags of ${book.title}`}>
+          {book.tags.map((tag) => (
+            <li key={tag}>{tag}</li>
+          ))}
+        </ul>
+      )}
       <progress aria-label={`Progress in ${book.title}`} value={book.pagesRead} max={book.pages} />
       <form onSubmit={submit}>
         <label>

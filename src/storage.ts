@@ -6,7 +6,9 @@ const key = "reading-list";
 export function loadBooks(): Book[] {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
-    return Array.isArray(saved) ? saved.filter(isBook) : [];
+    if (!Array.isArray(saved)) return [];
+    // Books saved before there were tags have none.
+    return saved.filter(isSavedBook).map((book) => ({ ...book, tags: book.tags ?? [] }));
   } catch {
     return [];
   }
@@ -34,7 +36,9 @@ export function onSavedElsewhere(callback: () => void): () => void {
   };
 }
 
-function isBook(value: unknown): value is Book {
+type SavedBook = Omit<Book, "tags"> & { tags?: string[] };
+
+function isSavedBook(value: unknown): value is SavedBook {
   if (typeof value !== "object" || value === null) return false;
   const book = value as Record<keyof Book, unknown>;
   return (
@@ -45,8 +49,13 @@ function isBook(value: unknown): value is Book {
     book.pages > 0 &&
     isCount(book.pagesRead) &&
     book.pagesRead <= book.pages &&
-    (book.finishedOn === null || isDay(book.finishedOn))
+    (book.finishedOn === null || isDay(book.finishedOn)) &&
+    (book.tags === undefined || isTextList(book.tags))
   );
+}
+
+function isTextList(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === "string");
 }
 
 function isCount(value: unknown): value is number {

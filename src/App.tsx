@@ -3,6 +3,7 @@ import { AddBookForm } from "./AddBookForm.tsx";
 import { BookItem } from "./BookItem.tsx";
 import {
   addBook,
+  allTags,
   removeBook,
   setPagesRead,
   summarize,
@@ -13,12 +14,19 @@ import {
 import { toDay } from "./dates.ts";
 import { FilterBar } from "./FilterBar.tsx";
 import { loadBooks, onSavedElsewhere, saveBooks } from "./storage.ts";
+import { TagFilter } from "./TagFilter.tsx";
 
 export function App() {
   const [books, setBooks] = useState(loadBooks);
   const [filter, setFilter] = useState<Filter>("all");
+  const [tag, setTag] = useState<string | null>(null);
   const [saved, setSaved] = useState(true);
-  const visible = visibleBooks(books, filter);
+  const tags = allTags(books);
+  // The spelling shown for a tag changes if the book it came from is removed.
+  const chosenTag = tags.find((name) => name.toLowerCase() === tag?.toLowerCase()) ?? null;
+  // Forget a tag no book has any more, so that it does not come back chosen later.
+  if (tag !== null && chosenTag === null) setTag(null);
+  const visible = visibleBooks(books, filter, chosenTag);
 
   // Every save writes the whole list, so an old copy here would erase another tab's changes.
   useEffect(
@@ -47,6 +55,7 @@ export function App() {
         }}
       />
       <FilterBar filter={filter} onChange={setFilter} />
+      {tags.length > 0 && <TagFilter tags={tags} tag={chosenTag} onChange={setTag} />}
       {visible.length === 0 ? (
         <p className="empty">{books.length === 0 ? "Add your first book." : "No books here."}</p>
       ) : (

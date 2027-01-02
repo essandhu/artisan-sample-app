@@ -9,6 +9,7 @@ const emma: Book = {
   pages: 474,
   pagesRead: 474,
   finishedOn: "2026-03-14",
+  tags: ["classic"],
 };
 
 afterEach(() => {
@@ -19,6 +20,12 @@ describe("loadBooks", () => {
   it("returns what was saved", () => {
     expect(saveBooks([emma])).toBe(true);
     expect(loadBooks()).toEqual([emma]);
+  });
+
+  it("loads a book saved before there were tags, with none", () => {
+    const old = { ...emma, tags: undefined };
+    localStorage.setItem("reading-list", JSON.stringify([old]));
+    expect(loadBooks()).toEqual([{ ...emma, tags: [] }]);
   });
 
   it("starts empty", () => {
@@ -40,6 +47,8 @@ describe("loadBooks", () => {
     { ...emma, pagesRead: 475 },
     { ...emma, finishedOn: "yesterday" },
     { ...emma, finishedOn: "2026-13-01" },
+    { ...emma, tags: "classic" },
+    { ...emma, tags: [5] },
   ])("leaves out an invalid book and keeps the rest: %j", (invalid) => {
     localStorage.setItem("reading-list", JSON.stringify([invalid, emma]));
     expect(loadBooks()).toEqual([emma]);

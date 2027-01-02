@@ -1,7 +1,7 @@
 import { useState, type SubmitEvent } from "react";
 import type { NewBook } from "./books.ts";
 
-const empty = { title: "", author: "", pages: "" };
+const empty = { title: "", author: "", pages: "", tags: "" };
 
 export function AddBookForm({ onAdd }: { onAdd: (book: NewBook) => void }) {
   const [fields, setFields] = useState(empty);
@@ -11,7 +11,7 @@ export function AddBookForm({ onAdd }: { onAdd: (book: NewBook) => void }) {
   function submit(event: SubmitEvent) {
     event.preventDefault();
     if (title === "" || author === "") return;
-    onAdd({ title, author, pages: Number(fields.pages) });
+    onAdd({ title, author, pages: Number(fields.pages), tags: fields.tags.split(",") });
     setFields(empty);
   }
 
@@ -47,6 +47,15 @@ export function AddBookForm({ onAdd }: { onAdd: (book: NewBook) => void }) {
           value={fields.pages}
           onChange={(event) => {
             setFields({ ...fields, pages: event.target.value });
+          }}
+        />
+      </label>
+      <label className="tags-field">
+        Tags (optional, separated by commas)
+        <input
+          value={fields.tags}
+          onChange={(event) => {
+            setFields({ ...fields, tags: event.target.value });
           }}
         />
       </label>

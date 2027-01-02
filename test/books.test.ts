@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addBook,
+  allTags,
   removeBook,
   setPagesRead,
   statusOf,
@@ -19,6 +20,7 @@ function book(changes: Partial<Book> = {}): Book {
     pages: 474,
     pagesRead: 0,
     finishedOn: null,
+    tags: [],
     ...changes,
   };
 }
@@ -29,6 +31,7 @@ describe("addBook", () => {
       title: "Dune",
       author: "Frank Herbert",
       pages: 612,
+      tags: [],
     });
     expect(books).toEqual([
       book({ id: 7 }),
@@ -39,8 +42,26 @@ describe("addBook", () => {
         pages: 612,
         pagesRead: 0,
         finishedOn: null,
+        tags: [],
       },
     ]);
+  });
+
+  it("drops extra spaces, empty tags and repeats that differ only in capitals", () => {
+    const [added] = addBook([], {
+      title: "Dune",
+      author: "Frank Herbert",
+      pages: 612,
+      tags: ["  Book   club ", "", "   ", "history", "book club", "History"],
+    });
+    expect(added?.tags).toEqual(["Book club", "history"]);
+  });
+});
+
+describe("allTags", () => {
+  it("lists each tag once, in alphabetical order", () => {
+    const books = [book({ tags: ["history", "Book club"] }), book({ id: 2, tags: ["History"] })];
+    expect(allTags(books)).toEqual(["Book club", "history"]);
   });
 });
 
@@ -94,6 +115,21 @@ describe("visibleBooks", () => {
     ["finished" as const, finished],
   ])("shows only %s books", (filter, expected) => {
     expect(visibleBooks(books, filter)).toEqual([expected]);
+  });
+});
+
+describe("visibleBooks with a tag", () => {
+  const unread = book({ tags: ["History"] });
+  const started = book({ id: 2, pagesRead: 10, tags: ["history"] });
+  const untagged = book({ id: 3, pagesRead: 10 });
+  const books = [unread, started, untagged];
+
+  it("shows the books with the tag, however it is capitalized", () => {
+    expect(visibleBooks(books, "all", "history")).toEqual([unread, started]);
+  });
+
+  it("applies the status filter too", () => {
+    expect(visibleBooks(books, "reading", "History")).toEqual([started]);
   });
 });
 
