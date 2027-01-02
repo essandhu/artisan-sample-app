@@ -92,6 +92,10 @@ button {
   width: 100%;
 }
 
+.search {
+  margin-bottom: 0.75rem;
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;

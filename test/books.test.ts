@@ -97,6 +97,32 @@ describe("visibleBooks", () => {
   });
 });
 
+describe("visibleBooks with search text", () => {
+  const emma = book();
+  const dune = book({ id: 2, title: "Dune", author: "Frank Herbert", pagesRead: 10 });
+  const omens = book({ id: 3, title: "Good Omens", author: "Terry Pratchett, Neil Gaiman" });
+  const anonymous = book({ id: 4, title: "Beowulf", author: "" });
+  const books = [emma, dune, omens, anonymous];
+
+  it.each([
+    ["part of a title", "mm", [emma]],
+    ["part of an author", "herb", [dune]],
+    ["different capitals", "dUNE", [dune]],
+    ["spaces at either end", "  austen  ", [emma]],
+    ["any of several authors", "gaiman", [omens]],
+    ["the title of a book with no author", "beo", [anonymous]],
+    ["nothing but spaces", "   ", books],
+    ["text no book has", "tolstoy", []],
+  ])("matches %s", (_, search, expected) => {
+    expect(visibleBooks(books, "all", search)).toEqual(expected);
+  });
+
+  it("shows only books that match the status too", () => {
+    expect(visibleBooks(books, "reading", "e")).toEqual([dune]);
+    expect(visibleBooks(books, "reading", "austen")).toEqual([]);
+  });
+});
+
 describe("summarize", () => {
   it("counts books, finished books and pages", () => {
     const books = [

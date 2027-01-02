@@ -41,8 +41,14 @@ export function setPagesRead(books: Book[], id: number, pagesRead: number, today
   });
 }
 
-export function visibleBooks(books: Book[], filter: Filter): Book[] {
-  return filter === "all" ? books : books.filter((book) => statusOf(book) === filter);
+/** The books with this status whose title or author contains the search text. */
+export function visibleBooks(books: Book[], filter: Filter, search = ""): Book[] {
+  const text = search.trim().toLowerCase();
+  return books.filter(
+    (book) =>
+      (filter === "all" || statusOf(book) === filter) &&
+      [book.title, book.author].some((field) => field.toLowerCase().includes(text)),
+  );
 }
 
 export function summarize(books: Book[]): string {

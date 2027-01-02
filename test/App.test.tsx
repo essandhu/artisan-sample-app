@@ -92,6 +92,34 @@ it("filters by status", async () => {
   expect(screen.getByText("No books here.")).toBeDefined();
 });
 
+it("searches as the reader types, and shows every book once cleared", async () => {
+  await add("Emma", "Jane Austen", "474");
+  await add("Dune", "Frank Herbert", "612");
+  const search = screen.getByRole("searchbox", { name: "Search by title or author" });
+
+  await user.type(search, " HERB");
+  expect(shownBooks()).toEqual(["Dune"]);
+  expect(summary()).toBe("2 books, 0 finished, 0 pages read");
+
+  await user.clear(search);
+  expect(shownBooks()).toEqual(["Emma", "Dune"]);
+});
+
+it("searches within the status filter and says when nothing matches", async () => {
+  await add("Emma", "Jane Austen", "474");
+  await add("Dune", "Frank Herbert", "612");
+  await setPagesRead("Dune", "20");
+  await user.click(screen.getByRole("button", { name: "Reading" }));
+
+  await user.type(screen.getByRole("searchbox"), "emma");
+  expect(shownBooks()).toEqual([]);
+  expect(screen.getByText("No books match your search.")).toBeDefined();
+  expect(summary()).toBe("2 books, 0 finished, 20 pages read");
+
+  await user.click(screen.getByRole("button", { name: "All" }));
+  expect(shownBooks()).toEqual(["Emma"]);
+});
+
 it("removes a book", async () => {
   await add("Emma", "Jane Austen", "474");
   await add("Dune", "Frank Herbert", "612");

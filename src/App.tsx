@@ -17,8 +17,9 @@ import { loadBooks, onSavedElsewhere, saveBooks } from "./storage.ts";
 export function App() {
   const [books, setBooks] = useState(loadBooks);
   const [filter, setFilter] = useState<Filter>("all");
+  const [search, setSearch] = useState("");
   const [saved, setSaved] = useState(true);
-  const visible = visibleBooks(books, filter);
+  const visible = visibleBooks(books, filter, search);
 
   // Every save writes the whole list, so an old copy here would erase another tab's changes.
   useEffect(
@@ -46,9 +47,19 @@ export function App() {
           update(addBook(books, book));
         }}
       />
+      <label className="search">
+        Search by title or author
+        <input
+          type="search"
+          value={search}
+          onChange={(event) => {
+            setSearch(event.target.value);
+          }}
+        />
+      </label>
       <FilterBar filter={filter} onChange={setFilter} />
       {visible.length === 0 ? (
-        <p className="empty">{books.length === 0 ? "Add your first book." : "No books here."}</p>
+        <p className="empty">{emptyMessage(books, search)}</p>
       ) : (
         <ul className="books">
           {visible.map((book) => (
@@ -67,4 +78,9 @@ export function App() {
       )}
     </main>
   );
+}
+
+function emptyMessage(books: Book[], search: string): string {
+  if (books.length === 0) return "Add your first book.";
+  return search.trim() === "" ? "No books here." : "No books match your search.";
 }
